@@ -40,7 +40,7 @@ input[type=date]{color-scheme:dark}
 .del:hover{color:var(--red);border-color:var(--red)}
 .irow input,.irow select{background:var(--panel)}
 @media (min-width:1100px){
-  .ihead,.irow{grid-template-columns:38px 68px 76px minmax(260px,3.2fr) minmax(160px,1.7fr) 128px 128px .75fr .75fr .75fr 32px}
+  .ihead,.irow{grid-template-columns:38px 68px 76px minmax(280px,3.4fr) minmax(170px,1.8fr) 132px .8fr .8fr .8fr 32px}
   .ihead{display:grid;padding:0 12px 6px;font-size:10.5px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.3px}
   .irow{padding:6px 12px;margin-bottom:6px;border-radius:8px}
   .irow .num{grid-column:auto;justify-content:center}
@@ -93,7 +93,7 @@ input[type=date]{color-scheme:dark}
       <div class="f"><label for="bulk">Fecha requerida para todos</label><input type="date" id="bulk"></div>
       <button class="btn b-ghost" id="bulkApply">Aplicar a todos los ítems</button>
     </div>
-    <div class="ihead"><span>Ítem</span><span>Cantidad</span><span>UM</span><span>Descripción del elemento</span><span>Actividad en que se ocupará</span><span>Fecha requerida</span><span>Recepción en obra</span><span>Imputación</span><span>Nº SOLPED (SAP)</span><span>Nº Pedido compras</span><span></span></div>
+    <div class="ihead"><span>Ítem</span><span>Cantidad</span><span>UM</span><span>Descripción del elemento</span><span>Actividad en que se ocupará</span><span>Fecha requerida</span><span>Imputación</span><span>Nº SOLPED (SAP)</span><span>Nº Pedido compras</span><span></span></div>
     <div id="items"></div>
     <datalist id="dl_items"></datalist>
     <datalist id="dl_acts"></datalist>
@@ -534,7 +534,7 @@ const ROLES = ['Solicitante','Jefe de Oficina Técnica','Administrador de Obra',
 
 const hoy = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
 const fmt = v => v ? v.split('-').reverse().join('/') : '';
-const emptyItem = () => ({cant:'',um:'UN',desc:'',act:'',freq:'',frec:'',imp:'',solped:'',pedido:''});
+const emptyItem = () => ({cant:'',um:'UN',desc:'',act:'',freq:'',imp:'',solped:'',pedido:''});
 function nuevo(prev){
   const f = hoy();
   return {
@@ -580,7 +580,6 @@ function renderItems(){
     <div class="c-desc"><label>Descripción del elemento</label><input list="dl_items" data-k="desc" value="${esc(it.desc)}" placeholder="Escribe o elige del catálogo"></div>
     <div class="c-act"><label>Actividad en que se ocupará</label><input list="dl_acts" data-k="act" value="${esc(it.act)}" placeholder="Ej: TRABAJO EN ALTURA"></div>
     <div><label>Fecha requerida</label><input type="date" data-k="freq" value="${esc(it.freq)}"></div>
-    <div><label>Recepción en obra</label><input type="date" data-k="frec" value="${esc(it.frec)}"></div>
     <div><label>Imputación</label><input data-k="imp" value="${esc(it.imp)}"></div>
     <div><label>Nº SOLPED (SAP)</label><input data-k="solped" value="${esc(it.solped)}"></div>
     <div><label>Nº Pedido compras</label><input data-k="pedido" value="${esc(it.pedido)}"></div>
@@ -648,7 +647,7 @@ document.getElementById('pdf').onclick = () => {
   const BLUE = [153,204,255], BLACK = [0,0,0];
   const m = S.meta;
   // anchos de columna (mm), suman TW
-  const CW = [9, 14.5, 9.5, 75.5, 38, 22, 24, 22, 21, 23.9];
+  const CW = [9, 14.5, 9.5, 83.5, 38, 25, 35, 21, 23.9];
   const cx = [X0]; CW.forEach((w,i) => cx.push(cx[i] + w));   // bordes de columnas
   const span = (a,b) => [cx[a], cx[b+1] - cx[a]];              // x, ancho de columnas a..b
 
@@ -676,15 +675,15 @@ document.getElementById('pdf').onclick = () => {
     const [lx, lw] = span(0, 3); const logoW = 56;  // celda logo
     cell(X0, y, logoW, 3*H, '');
     try { doc.addImage(LOGO, 'JPEG', X0 + 3, y + 3.2, logoW - 6, (logoW - 6) * 122 / 574); } catch(e) {}
-    const [rx] = span(8, 9), rw = cx[10] - rx;
+    const [rx] = span(7, 8), rw = cx[9] - rx;
     cell(X0 + logoW, y, rx - X0 - logoW, 3*H, '');
     doc.setFont('helvetica','bold'); doc.setFontSize(11);
     const mid = (X0 + logoW + rx) / 2;
     doc.text('"Solicitud de Pedido Interno"', mid, y + 7.6, {align:'center'});
     doc.text('Solicitud de Materiales, Servicios, Herramientas y Equipos', mid, y + 12.6, {align:'center'});
     cell(rx, y, rw, H, 'ABT-BO-PE-001-R001', {align:'center', size:7.5});
-    cell(rx, y + H, CW[8], H, 'Rev : 01', {align:'center', size:7.5});
-    cell(cx[9], y + H, CW[9], H, 'Fecha: 18/06/2024', {align:'center', size:7.5});
+    cell(rx, y + H, CW[7], H, 'Rev : 01', {align:'center', size:7.5});
+    cell(cx[8], y + H, CW[8], H, 'Fecha: 18/06/2024', {align:'center', size:7.5});
     cell(rx, y + 2*H, rw, H, '');
     return y + 3*H;
   }
@@ -692,27 +691,27 @@ document.getElementById('pdf').onclick = () => {
     const h = 5;
     const L = (txt, a, b, yy, o={}) => { const [x,w] = span(a,b); cell(x, yy, w, h, txt, Object.assign({bold:true, align:'right', size:7}, o)); };
     const V = (txt, a, b, yy, o={}) => { const [x,w] = span(a,b); cell(x, yy, w, h, txt, Object.assign({fill:BLUE, align:'center', size:7.5}, o)); };
-    L('Centro de Gestión (PEP) :', 0, 2, y); V(m.pep, 3, 3, y, {bold:true}); L('Nombre de Obra :', 4, 4, y); V(m.obra, 5, 9, y);
-    y += h; L('SOCIEDAD :', 0, 2, y); V(m.sociedad, 3, 3, y); cell(cx[4], y, CW[4], h, ''); V('', 5, 9, y);
-    y += h; L('Centro Costo :', 0, 2, y); V(m.cc, 3, 6, y, {bold:true}); L('CORRELATIVO:', 7, 7, y, {align:'center'}); V(m.correlativo, 8, 9, y, {fill:null, bold:true});
-    y += h; L('Almacén :', 0, 2, y); V(m.almacen, 3, 6, y, {bold:true}); cell(cx[7], y, CW[7], h, ''); V(fcab(m.fecha), 8, 9, y, {fill:null, bold:true});
+    L('Centro de Gestión (PEP) :', 0, 2, y); V(m.pep, 3, 3, y, {bold:true}); L('Nombre de Obra :', 4, 4, y); V(m.obra, 5, 8, y);
+    y += h; L('SOCIEDAD :', 0, 2, y); V(m.sociedad, 3, 3, y); cell(cx[4], y, CW[4], h, ''); V('', 5, 8, y);
+    y += h; L('Centro Costo :', 0, 2, y); V(m.cc, 3, 5, y, {bold:true}); L('CORRELATIVO:', 6, 6, y, {align:'center'}); V(m.correlativo, 7, 8, y, {fill:null, bold:true});
+    y += h; L('Almacén :', 0, 2, y); V(m.almacen, 3, 5, y, {bold:true}); cell(cx[6], y, CW[6], h, ''); V(fcab(m.fecha), 7, 8, y, {fill:null, bold:true});
     return y + h;
   }
   function cabTabla(y) {
     const h = 9;
-    const t = ['ITEM','CANTIDAD','UM','Descripción del Material, Servicio, Herramienta o Equipo','Actividad en que se ocupará','Fecha Requerida','Fecha Recepción en Obra','Imputación','Nº SOLPED (SAP)','Nº Pedido de Compras'];
+    const t = ['ITEM','CANTIDAD','UM','Descripción del Material, Servicio, Herramienta o Equipo','Actividad en que se ocupará','Fecha Requerida','Imputación','Nº SOLPED (SAP)','Nº Pedido de Compras'];
     t.forEach((s,i) => cell(cx[i], y, CW[i], h, s, {fill:BLUE, bold:true, align:'center', size:6.6, maxLines: s.includes(' ') ? 2 : 1}));
     return y + h;
   }
   function fila(y, n, it) {
     const h = 3.9;
-    const v = it ? [n, it.cant, it.um, it.desc, it.act, fdmy(it.freq), fdmy(it.frec), it.imp, it.solped, it.pedido] : [n,'','','','','','','','',''];
-    const al = ['center','right','center','left','left','center','center','left','left','left'];
+    const v = it ? [n, it.cant, it.um, it.desc, it.act, fdmy(it.freq), it.imp, it.solped, it.pedido] : [n,'','','','','','','',''];
+    const al = ['center','right','center','left','left','center','left','left','left'];
     v.forEach((s,i) => cell(cx[i], y, CW[i], h, s, {align:al[i], size:7}));
     return y + h;
   }
   function firmas(y) {
-    const h = 22, cols = [[X0, cx[3] + 26], [cx[3] + 26, cx[5]], [cx[5], cx[8]], [cx[8], cx[10]]];
+    const h = 22, cols = [[X0, cx[3] + 26], [cx[3] + 26, cx[5]], [cx[5], cx[7]], [cx[7], cx[9]]];
     S.firmas.forEach((f, i) => {
       const [a, b] = cols[i], w = b - a;
       cell(a, y, w, h, '');
