@@ -634,7 +634,7 @@ document.getElementById('nueva').onclick = () => {
   S = nuevo(S); renderAll(); save(); toast('Solicitud nueva lista');
 };
 
-// ---------- PDF ----------
+// ---------- PDF (mismo formato que la planilla SIM ABT-BO-PE-001-R001) ----------
 document.getElementById('pdf').onclick = () => {
   flush();
   const items = S.items.filter(i => i.desc.trim());
@@ -643,72 +643,104 @@ document.getElementById('pdf').onclick = () => {
   if (sinCant && !confirm(`${sinCant} ítem(s) no tienen cantidad. ¿Descargar igual?`)) return;
 
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
-  const W = 297, M = 10, RED = [181,38,30], DARK = [40,40,40], GRAY = [120,120,120];
+  const doc = new jsPDF({orientation:'landscape', unit:'mm', format:'letter'}); // 279.4 x 215.9
+  const PW = 279.4, PH = 215.9, X0 = 10, TW = PW - 20;
+  const BLUE = [153,204,255], BLACK = [0,0,0];
   const m = S.meta;
+  // anchos de columna (mm), suman TW
+  const CW = [9, 14.5, 9.5, 75.5, 38, 22, 24, 22, 21, 23.9];
+  const cx = [X0]; CW.forEach((w,i) => cx.push(cx[i] + w));   // bordes de columnas
+  const span = (a,b) => [cx[a], cx[b+1] - cx[a]];              // x, ancho de columnas a..b
 
-  function header(){
-    try { doc.addImage(LOGO, 'JPEG', M, 8, 52, 11); } catch(e) {}
-    doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(14);
-    doc.text('"Solicitud de Pedido Interno"', W/2, 13, {align:'center'});
-    doc.setFont('helvetica','normal'); doc.setFontSize(9.5);
-    doc.text('Solicitud de Materiales, Servicios, Herramientas y Equipos', W/2, 18.5, {align:'center'});
-    const bx = W - M - 58; doc.setDrawColor(150); doc.setLineWidth(0.25);
-    doc.rect(bx, 7, 58, 14);
-    doc.line(bx, 14, bx + 58, 14); doc.line(bx + 22, 14, bx + 22, 21);
-    doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.text('ABT-BO-PE-001-R001', bx + 29, 11.8, {align:'center'});
-    doc.setFont('helvetica','normal'); doc.setFontSize(8);
-    doc.text('Rev : 01', bx + 11, 18.6, {align:'center'}); doc.text('Fecha: 18/06/2024', bx + 40, 18.6, {align:'center'});
-    doc.setDrawColor(...RED); doc.setLineWidth(0.6); doc.line(M, 24, W - M, 24);
+  doc.setLineWidth(0.25); doc.setDrawColor(...BLACK); doc.setTextColor(...BLACK);
+  function cell(x, y, w, h, txt, o = {}) {
+    if (o.fill) { doc.setFillColor(...o.fill); doc.rect(x, y, w, h, 'F'); }
+    if (o.border !== false) doc.rect(x, y, w, h);
+    if (txt === undefined || txt === null || txt === '') return;
+    doc.setFont('helvetica', o.bold ? 'bold' : 'normal');
+    let fs = o.size || 7.5; doc.setFontSize(fs);
+    const pad = 1.2, maxW = w - 2*pad;
+    let lines = doc.splitTextToSize(String(txt), maxW);
+    while (lines.length > (o.maxLines || 1) && fs > 5) { fs -= 0.5; doc.setFontSize(fs); lines = doc.splitTextToSize(String(txt), maxW); }
+    lines = lines.slice(0, o.maxLines || 1);
+    const lh = fs * 0.3528 * 1.15, ty = y + h/2 - (lines.length - 1) * lh / 2 + fs * 0.3528 * 0.35;
+    const al = o.align || 'left';
+    const tx = al === 'center' ? x + w/2 : al === 'right' ? x + w - pad : x + pad;
+    doc.text(lines, tx, ty, {align: al, lineHeightFactor: 1.15});
+  }
+  const fdmy = v => { if (!v) return ''; const [y,mo,d] = v.split('-'); return `${+d}/${+mo}/${y}`; };
+  const fcab = v => { if (!v) return 'FECHA:      /      /      '; const [y,mo,d] = v.split('-'); return `FECHA:  ${d}  /  ${mo}  /  ${y.slice(2)}`; };
+
+  function encabezado(y) {
+    const H = 6;                                   // 3 filas de encabezado
+    const [lx, lw] = span(0, 3); const logoW = 56;  // celda logo
+    cell(X0, y, logoW, 3*H, '');
+    try { doc.addImage(LOGO, 'JPEG', X0 + 3, y + 3.2, logoW - 6, (logoW - 6) * 122 / 574); } catch(e) {}
+    const [rx] = span(8, 9), rw = cx[10] - rx;
+    cell(X0 + logoW, y, rx - X0 - logoW, 3*H, '');
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    const mid = (X0 + logoW + rx) / 2;
+    doc.text('"Solicitud de Pedido Interno"', mid, y + 7.6, {align:'center'});
+    doc.text('Solicitud de Materiales, Servicios, Herramientas y Equipos', mid, y + 12.6, {align:'center'});
+    cell(rx, y, rw, H, 'ABT-BO-PE-001-R001', {align:'center', size:7.5});
+    cell(rx, y + H, CW[8], H, 'Rev : 01', {align:'center', size:7.5});
+    cell(cx[9], y + H, CW[9], H, 'Fecha: 18/06/2024', {align:'center', size:7.5});
+    cell(rx, y + 2*H, rw, H, '');
+    return y + 3*H;
+  }
+  function datos(y) {
+    const h = 5;
+    const L = (txt, a, b, yy, o={}) => { const [x,w] = span(a,b); cell(x, yy, w, h, txt, Object.assign({bold:true, align:'right', size:7}, o)); };
+    const V = (txt, a, b, yy, o={}) => { const [x,w] = span(a,b); cell(x, yy, w, h, txt, Object.assign({fill:BLUE, align:'center', size:7.5}, o)); };
+    L('Centro de Gestión (PEP) :', 0, 2, y); V(m.pep, 3, 3, y, {bold:true}); L('Nombre de Obra :', 4, 4, y); V(m.obra, 5, 9, y);
+    y += h; L('SOCIEDAD :', 0, 2, y); V(m.sociedad, 3, 3, y); cell(cx[4], y, CW[4], h, ''); V('', 5, 9, y);
+    y += h; L('Centro Costo :', 0, 2, y); V(m.cc, 3, 6, y, {bold:true}); L('CORRELATIVO:', 7, 7, y, {align:'center'}); V(m.correlativo, 8, 9, y, {fill:null, bold:true});
+    y += h; L('Almacén :', 0, 2, y); V(m.almacen, 3, 6, y, {bold:true}); cell(cx[7], y, CW[7], h, ''); V(fcab(m.fecha), 8, 9, y, {fill:null, bold:true});
+    return y + h;
+  }
+  function cabTabla(y) {
+    const h = 9;
+    const t = ['ITEM','CANTIDAD','UM','Descripción del Material, Servicio, Herramienta o Equipo','Actividad en que se ocupará','Fecha Requerida','Fecha Recepción en Obra','Imputación','Nº SOLPED (SAP)','Nº Pedido de Compras'];
+    t.forEach((s,i) => cell(cx[i], y, CW[i], h, s, {fill:BLUE, bold:true, align:'center', size:6.6, maxLines: s.includes(' ') ? 2 : 1}));
+    return y + h;
+  }
+  function fila(y, n, it) {
+    const h = 3.9;
+    const v = it ? [n, it.cant, it.um, it.desc, it.act, fdmy(it.freq), fdmy(it.frec), it.imp, it.solped, it.pedido] : [n,'','','','','','','','',''];
+    const al = ['center','right','center','left','left','center','center','left','left','left'];
+    v.forEach((s,i) => cell(cx[i], y, CW[i], h, s, {align:al[i], size:7}));
+    return y + h;
+  }
+  function firmas(y) {
+    const h = 22, cols = [[X0, cx[3] + 26], [cx[3] + 26, cx[5]], [cx[5], cx[8]], [cx[8], cx[10]]];
+    S.firmas.forEach((f, i) => {
+      const [a, b] = cols[i], w = b - a;
+      cell(a, y, w, h, '');
+      doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.text(f.rol, a + 1.5, y + 4);
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+      doc.text('Nombre', a + 1.5, y + 9); doc.text(f.nombre || '', a + 16, y + 9);
+      doc.text('Firma', a + 1.5, y + 14.5); doc.setLineDashPattern([0.4, 0.8], 0); doc.line(a + 16, y + 14.8, b - 4, y + 14.8); doc.setLineDashPattern([], 0);
+      doc.text('Fecha', a + 1.5, y + 20); doc.text(fdmy(f.fecha), a + 16, y + 20);
+    });
+    return y + h;
   }
 
-  // Datos generales (solo primera página)
-  doc.autoTable({
-    startY: 27, margin:{left:M,right:M,top:28}, theme:'grid',
-    styles:{fontSize:8.5, cellPadding:1.6, lineColor:[190,190,190], lineWidth:0.2, textColor:DARK},
-    columnStyles:{0:{fontStyle:'bold',fillColor:[243,243,243],cellWidth:38},2:{fontStyle:'bold',fillColor:[243,243,243],cellWidth:30},4:{fontStyle:'bold',fillColor:[243,243,243],cellWidth:26}},
-    body:[
-      ['Centro de Gestión (PEP):', m.pep, 'Nombre de Obra:', {content:m.obra, colSpan:3}],
-      ['Centro Costo:', m.cc, 'Sociedad:', m.sociedad, 'Correlativo:', m.correlativo],
-      ['Almacén:', m.almacen, '', '', 'Fecha:', fmt(m.fecha)],
-    ]
-  });
-
-  doc.autoTable({
-    startY: doc.lastAutoTable.finalY + 4, margin:{left:M,right:M,top:28,bottom:14}, theme:'grid',
-    head:[['Ítem','Cantidad','UM','Descripción del Material, Servicio, Herramienta o Equipo','Actividad en que se ocupará','Fecha requerida','Fecha recepción en obra','Imputación','Nº SOLPED (SAP)','Nº Pedido de Compras']],
-    body: items.map((it,i) => [i+1, it.cant, it.um, it.desc, it.act, fmt(it.freq), fmt(it.frec), it.imp, it.solped, it.pedido]),
-    headStyles:{fillColor:RED, textColor:255, fontStyle:'bold', fontSize:7.8, halign:'center', valign:'middle'},
-    styles:{fontSize:8, cellPadding:1.5, lineColor:[190,190,190], lineWidth:0.2, textColor:DARK, valign:'middle'},
-    alternateRowStyles:{fillColor:[250,246,245]},
-    columnStyles:{0:{halign:'center',cellWidth:10},1:{halign:'center',cellWidth:16},2:{halign:'center',cellWidth:13},3:{cellWidth:70},4:{cellWidth:42},5:{halign:'center',cellWidth:21},6:{halign:'center',cellWidth:23},7:{cellWidth:24},8:{cellWidth:24},9:{cellWidth:34}},
-  });
-
-  // Firmas
-  let y = doc.lastAutoTable.finalY + 8;
-  const H = 34;
-  if (y + H > 210 - 14) { doc.addPage(); y = 30; }
-  const gap = 6, bw = (W - 2*M - 3*gap) / 4;
-  S.firmas.forEach((f,i) => {
-    const x = M + i*(bw + gap);
-    doc.setDrawColor(170); doc.setLineWidth(0.25); doc.roundedRect(x, y, bw, H, 1.5, 1.5);
-    doc.setFillColor(243,243,243); doc.rect(x + 0.2, y + 0.2, bw - 0.4, 6.5, 'F');
-    doc.setTextColor(...DARK); doc.setFont('helvetica','bold'); doc.setFontSize(8.5);
-    doc.text(f.rol, x + bw/2, y + 4.7, {align:'center'});
-    doc.setDrawColor(120); doc.line(x + 6, y + 20, x + bw - 6, y + 20);
-    doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(...GRAY);
-    doc.text('Firma', x + bw/2, y + 23, {align:'center'});
-    doc.setFontSize(8); doc.setTextColor(...DARK);
-    doc.text('Nombre: ' + (f.nombre || ''), x + 4, y + 28);
-    doc.text('Fecha: ' + fmt(f.fecha), x + 4, y + 32);
-  });
+  const FILAS_MIN = 30, YMAX = PH - 11, HF = 3.9;
+  let y = encabezado(10); y = datos(y); y += 2; y = cabTabla(y);
+  const total = Math.max(items.length, FILAS_MIN);
+  for (let i = 0; i < total; i++) {
+    if (y + HF > YMAX) { doc.addPage(); y = encabezado(10) + 3; y = cabTabla(y); }
+    y = fila(y, i + 1, items[i]);
+  }
+  if (y + 22 > YMAX) { doc.addPage(); y = encabezado(10) + 3; }
+  firmas(y);
 
   const n = doc.getNumberOfPages();
   for (let p = 1; p <= n; p++) {
-    doc.setPage(p); header();
-    doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...GRAY);
-    doc.text(`${m.obra} · Correlativo ${m.correlativo || '—'} · Fecha ${fmt(m.fecha)}`, M, 205);
-    doc.text(`Página ${p} de ${n}`, W - M, 205, {align:'right'});
+    doc.setPage(p); doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(90);
+    doc.text(`Página ${p} de ${n}`, X0, PH - 6);
+    doc.text(`Correlativo ${m.correlativo || '—'}`, PW - 10, PH - 6, {align:'right'});
+    doc.setTextColor(0);
   }
   const name = `Solicitud_EPP_${(m.correlativo || 'sin-correlativo').replace(/[^\w-]+/g,'_')}_${(m.fecha || hoy())}.pdf`;
   doc.save(name);
