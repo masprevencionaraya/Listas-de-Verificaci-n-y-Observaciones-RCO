@@ -28,8 +28,8 @@ const REPORTES = [
   ["Preventivo", "30-05-2026", "RF 6", "Cerrado"],
   ["Preventivo", "04-08-2026", "RF 27", "Cerrado"],
   ["Relevante", "26-08-2026", "RF 3", "Cerrado"],
-  ["Relevante", "28-09-2026", "RF 27", "Abierto"],
-  ["Preventivo", "14-10-2026", "RF 4", "Abierto"],
+  ["Relevante", "28-09-2026", "RF 27", "Cerrado"],
+  ["Preventivo", "14-10-2026", "RF 4", "Cerrado"],
 ];
 const ZYGHT = [
   [fa.FaChartBar, "Tasa de frecuencia", "0"],
@@ -88,7 +88,7 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   const ka = [
     [fa.FaFileAlt, "Total reportes", String(REPORTES.length), "", C.tNavy, C.navy],
     [fa.FaCheck, "Cerrados", String(cerrados), "", C.tGreen, C.green],
-    [fa.FaExclamationTriangle, "Abiertos", String(abiertos), "", C.tRed, C.red],
+    [fa.FaExclamationTriangle, "Abiertos", String(abiertos), "", abiertos ? C.tRed : C.tGray, abiertos ? C.red : C.gray],
     [fa.FaChartBar, "RF con mayor frecuencia", "RF 27", "(2 casos)", C.tGray, C.navy],
   ];
   const kw = (12.733 - 0.45) / 4;
@@ -137,7 +137,7 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   panelBody(dx, yc, dw, hc, "Estado de reportes");
   await panelHead(dx, yc, dw, "Estado de reportes", fa.FaChartPie, "Estado de reportes");
   s.addChart(pres.charts.DOUGHNUT, [{ name: "Estado", labels: ["Cerrados", "Abiertos"], values: [cerrados, abiertos] }], {
-    x: dx + 0.15, y: yc + 0.42, w: 1.95, h: 1.5, holeSize: 58, chartColors: [C.green, C.red], dataBorder: { pt: 2, color: "FFFFFF" },
+    x: dx + 0.15, y: yc + 0.42, w: 1.95, h: 1.5, holeSize: 58, chartColors: [C.green, C.red], dataBorder: { pt: abiertos && cerrados ? 2 : 0, color: abiertos && cerrados ? "FFFFFF" : C.green },
     showLegend: false, showValue: false, showPercent: false, showLabel: false, firstSliceAng: 0, objectName: "Gráfico estado de reportes",
   });
   T([{ text: String(REPORTES.length), options: { fontSize: 20, bold: true, color: C.navy, breakLine: true } }, { text: "reportes", options: { fontSize: 9, color: C.muted } }],
@@ -145,7 +145,7 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   await circ(fa.FaCheck, dx + 2.3, yc + 0.68, 0.36, C.green, "Leyenda cerrados");
   T([{ text: `Cerrados: ${cerrados}`, options: { bold: true, breakLine: true } }, { text: `${Math.round((cerrados / REPORTES.length) * 100)} % del total`, options: { color: C.muted, fontSize: 10 } }],
     { x: dx + 2.78, y: yc + 0.62, w: dw - 2.9, h: 0.48, fontSize: 12, lineSpacing: 15 });
-  await circ(fa.FaExclamationTriangle, dx + 2.3, yc + 1.3, 0.36, C.red, "Leyenda abiertos");
+  await circ(fa.FaExclamationTriangle, dx + 2.3, yc + 1.3, 0.36, abiertos ? C.red : C.gray, "Leyenda abiertos");
   T([{ text: `Abiertos: ${abiertos}`, options: { bold: true, breakLine: true } }, { text: `${Math.round((abiertos / REPORTES.length) * 100)} % del total`, options: { color: C.muted, fontSize: 10 } }],
     { x: dx + 2.78, y: yc + 1.24, w: dw - 2.9, h: 0.48, fontSize: 12, lineSpacing: 15 });
 
@@ -178,7 +178,7 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   const b = (t, last) => ({ text: t, options: { bullet: { indent: 12 }, breakLine: !last } });
   T([
     b("5 reportes en el período (mayo – octubre 2026)."),
-    b("60 % cerrados; 2 abiertos (RF 27 y RF 4)."),
+    b("100 % cerrados (5 de 5); sin casos abiertos."),
     b("RF 27 es el riesgo más recurrente (2 casos)."),
     b("Zyght: 0 CTP, 1 STP y tasas de frecuencia y gravedad en 0."),
     b("285 días sin accidentes, igual al récord registrado.", true),
