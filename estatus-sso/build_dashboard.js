@@ -53,7 +53,7 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5
   pres.title = "Dashboard histórico reportes preventivos, ICAM y Plataforma Zyght";
   pres.author = "SSOMA Salfa Montajes";
-  const s = pres.addSlide();
+  let s = pres.addSlide();
   s.background = { color: "F6F8FA" };
   const T = (text, o) => s.addText(text, Object.assign({ isTextBox: true, margin: 0, fontFace: F, color: C.text, valign: "middle" }, o));
   const R = (x, y, w, h, o) => s.addShape(pres.shapes.RECTANGLE, Object.assign({ x, y, w, h, line: { type: "none" } }, o));
@@ -185,6 +185,86 @@ const porRF = rfs.map((rf) => REPORTES.filter((r) => r[2] === rf).length);
   ], { x: p3 + 0.18, y: yd + 0.48, w: pw - 0.3, h: hd - 0.56, fontSize: 10.5, valign: "top", paraSpaceAfter: 4 });
 
   // ---------------- pie ----------------
+  R(0, 7.12, 13.333, 0.38, { fill: { color: C.navy }, objectName: "Pie" });
+  s.addShape(pres.shapes.RIGHT_TRIANGLE, { x: 12.85, y: 7.12, w: 0.48, h: 0.38, fill: { color: C.red }, line: { type: "none" }, flipH: true, objectName: "Acento pie" });
+  s.addImage({ data: await icon(fa.FaCog, C.white), x: 0.3, y: 7.2, w: 0.22, h: 0.22, objectName: "Ícono pie", altText: "" });
+  T("Dashboard de seguimiento preventivo, ICAM y Plataforma Zyght · Salfa Montajes · Contrato CC-146", { x: 0.62, y: 7.12, w: 10, h: 0.38, fontSize: 10, color: C.white });
+
+  // ================= DIAPOSITIVA 2: REPORTES DE PELIGRO =================
+  const MES = ["Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre"];
+  const RP = [13, 52, 36, 12, 23, 4, 2];          // reportes de peligro levantados (fuente: Power BI)
+  const CIERRE = [1, 1, 1, 1, 1, 1, 1];           // % cierre por mes
+  const totRP = RP.reduce((a, b) => a + b, 0);
+  const cerrRP = Math.round(RP.reduce((a, v, i) => a + v * CIERRE[i], 0));
+  const iMax = RP.indexOf(Math.max(...RP));
+  s = pres.addSlide();
+  s.background = { color: "F6F8FA" };
+
+  R(0, 0, 13.333, 0.8, { fill: { color: C.navy }, objectName: "Encabezado" });
+  s.addShape(pres.shapes.RIGHT_TRIANGLE, { x: 12.55, y: 0, w: 0.78, h: 0.8, fill: { color: C.red }, line: { type: "none" }, flipH: true, objectName: "Acento encabezado" });
+  s.addImage({ data: await icon(fa.FaExclamationTriangle, C.white), x: 0.3, y: 0.14, w: 0.52, h: 0.52, objectName: "Ícono título", altText: "Reportes de peligro" });
+  T("DASHBOARD REPORTES DE PELIGRO", { x: 1.0, y: 0.1, w: 7.6, h: 0.38, fontSize: 17, bold: true, color: C.white });
+  T("Reportes de peligro levantados y porcentaje de cierre por mes de creación", { x: 1.0, y: 0.46, w: 7.6, h: 0.26, fontSize: 12, color: "C9D6E6" });
+  s.addImage({ data: await icon(fa.FaCalendarAlt, C.white), x: 8.75, y: 0.2, w: 0.38, h: 0.38, objectName: "Ícono período", altText: "Período" });
+  T([{ text: "Período: ", options: { color: "C9D6E6" } }, { text: "may – nov 2026", options: { bold: true } }],
+    { x: 9.2, y: 0.14, w: 1.95, h: 0.52, fontSize: 10, color: C.white });
+  RR(11.2, 0.17, 1.42, 0.46, { fill: { color: C.white }, rectRadius: 0.06, objectName: "Fondo logo" });
+  s.addImage({ data: LOGO, x: 11.28, y: 0.4 - (1.26 * LOGO_AR) / 2, w: 1.26, h: 1.26 * LOGO_AR, objectName: "Logo Salfa Montajes", altText: "Salfa Montajes" });
+
+  const kb = [
+    [fa.FaExclamationTriangle, "Reportes de peligro", String(totRP), "", C.tNavy, C.navy],
+    [fa.FaCheck, "Reportes cerrados", String(cerrRP), "", C.tGreen, C.green],
+    [fa.FaPercentage, "% de cierre", Math.round((cerrRP / totRP) * 1000) / 10 + " %", "", C.tGreen, C.green],
+    [fa.FaChartBar, "Mes con más reportes", MES[iMax], `(${RP[iMax]})`, C.tGray, C.navy],
+  ];
+  for (let i = 0; i < kb.length; i++) {
+    const [ic, lab, val, sub, tint, col] = kb[i];
+    const x = 0.3 + i * (kw + 0.15), y = 0.92;
+    RR(x, y, kw, 0.82, { fill: { color: tint }, objectName: "KPI " + lab });
+    await circ(ic, x + 0.16, y + 0.13, 0.56, col, "KPI " + lab);
+    T(lab, { x: x + 0.86, y: y + 0.1, w: kw - 0.95, h: 0.26, fontSize: 12, bold: true });
+    T([{ text: val, options: { fontSize: 28, bold: true, color: C.navy } }, ...(sub ? [{ text: "  " + sub, options: { fontSize: 13, color: C.text } }] : [])],
+      { x: x + 0.86, y: y + 0.36, w: kw - 0.95, h: 0.42 });
+  }
+
+  // panel principal: gráfico + tabla
+  const ya = 1.86, ha = 5.12, wa = 8.6;
+  panelBody(0.3, ya, wa, ha, "Reportes de peligro por mes");
+  await panelHead(0.3, ya, wa, "Reportes de peligro levantados por mes de creación (2026)", fa.FaChartBar, "Reportes de peligro por mes");
+  s.addChart(pres.charts.BAR, [{ name: "Reportes de peligro", labels: MES, values: RP }], Object.assign({}, axis, {
+    x: 0.45, y: ya + 0.5, w: wa - 0.3, h: 3.25, barDir: "col", chartColors: [C.navy2], valAxisMaxVal: 60, valAxisMajorUnit: 10,
+    catAxisLabelFontSize: 11, dataLabelFontSize: 12, barGapWidthPct: 55, objectName: "Gráfico reportes de peligro por mes",
+  }));
+  const tcell = (t, o = {}) => ({ text: t, options: o });
+  const cierreCell = (v) => tcell(Math.round(v * 1000) / 10 + " %", { bold: true, color: C.white, fill: { color: v >= 1 ? C.green : C.red } });
+  s.addTable([
+    [tcell("Mes", { bold: true, fill: { color: C.tableHead } }), ...MES.map((m) => tcell(m, { bold: true, fill: { color: C.tableHead } })), tcell("Total", { bold: true, fill: { color: C.tableHead } })],
+    [tcell("Reportes", { bold: true, align: "left" }), ...RP.map((v) => tcell(String(v))), tcell(String(totRP), { bold: true })],
+    [tcell("% cierre", { bold: true, align: "left" }), ...CIERRE.map(cierreCell), cierreCell(cerrRP / totRP)],
+  ], { x: 0.45, y: ya + 3.9, w: wa - 0.3, colW: [1.06, 0.92, 0.92, 0.92, 0.92, 1.1, 0.92, 1.0, 0.54], rowH: 0.3, fontFace: F, fontSize: 10.5,
+       color: C.text, align: "center", valign: "middle", border: { type: "solid", pt: 0.75, color: C.line }, margin: 0.03 });
+
+  // panel derecho: estado de cierre (medidor) + conclusiones
+  const xr = 0.3 + wa + 0.15, wr = 13.033 - xr;
+  panelBody(xr, ya, wr, 1.9, "Estado de cierre");
+  await panelHead(xr, ya, wr, "Estado de cierre", fa.FaCheckCircle, "Estado de cierre");
+  T([{ text: `${cerrRP} de ${totRP}`, options: { fontSize: 22, bold: true, color: C.navy } }, { text: "  reportes cerrados", options: { fontSize: 12, color: C.text } }],
+    { x: xr + 0.25, y: ya + 0.55, w: wr - 0.5, h: 0.45 });
+  RR(xr + 0.25, ya + 1.12, wr - 0.5, 0.3, { fill: { color: "E3E7EB" }, rectRadius: 0.15, objectName: "Medidor (pista)" });
+  RR(xr + 0.25, ya + 1.12, (wr - 0.5) * (cerrRP / totRP), 0.3, { fill: { color: C.green }, rectRadius: 0.15, objectName: "Medidor (avance)" });
+  T([{ text: "Cierre: ", options: { color: C.muted } }, { text: Math.round((cerrRP / totRP) * 1000) / 10 + " %", options: { bold: true } }, { text: "  ·  Pendientes: ", options: { color: C.muted } }, { text: String(totRP - cerrRP), options: { bold: true } }],
+    { x: xr + 0.25, y: ya + 1.5, w: wr - 0.5, h: 0.28, fontSize: 11 });
+
+  const yc2 = ya + 2.05;
+  RR(xr, yc2, wr, ha - 2.05, { fill: { color: C.tNavy }, line: { color: C.line, width: 0.75 }, rectRadius: 0.06, objectName: "Conclusiones (fondo)" });
+  await panelHead(xr, yc2, wr, "Conclusiones", fa.FaLightbulb, "Conclusiones");
+  T([
+    b(`${totRP} reportes de peligro levantados entre mayo y noviembre de 2026.`),
+    b("100 % de cierre: todos los reportes de cada mes están cerrados."),
+    b(`${MES[iMax]} concentra la mayor cantidad (${RP[iMax]}; ${Math.round((RP[iMax] / totRP) * 100)} % del total), seguido de julio (36).`),
+    b("Desde octubre baja el número de reportes (4 y 2): conviene revisar si responde a menor actividad o a menos reporte en terreno.", true),
+  ], { x: xr + 0.18, y: yc2 + 0.5, w: wr - 0.3, h: ha - 2.05 - 0.6, fontSize: 11, valign: "top", paraSpaceAfter: 6 });
+
   R(0, 7.12, 13.333, 0.38, { fill: { color: C.navy }, objectName: "Pie" });
   s.addShape(pres.shapes.RIGHT_TRIANGLE, { x: 12.85, y: 7.12, w: 0.48, h: 0.38, fill: { color: C.red }, line: { type: "none" }, flipH: true, objectName: "Acento pie" });
   s.addImage({ data: await icon(fa.FaCog, C.white), x: 0.3, y: 7.2, w: 0.22, h: 0.22, objectName: "Ícono pie", altText: "" });
