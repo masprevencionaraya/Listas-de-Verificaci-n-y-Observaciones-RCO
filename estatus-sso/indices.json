@@ -1,0 +1,8 @@
+{"fecha":"30-11-2026","items":[
+ {"label":"Tasa de Frecuencia","value":"0"},
+ {"label":"Tasa de Gravedad","value":"0"},
+ {"label":"N° Acc. con tiempo perdido","sub":"CTP","value":"0"},
+ {"label":"N° Acc. sin tiempo perdido","sub":"STP","value":"1"},
+ {"label":"Tasa eventos significativos con lesión","sub":"TESLI","value":"0"},
+ {"label":"N° ES con lesión","value":"0"}
+]}
