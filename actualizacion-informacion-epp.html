@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Actualización de Información de EPP</title>
-<meta name="claude:search" content="Formulario para celular donde cada persona informa la marca, el modelo, la talla y el código interno de su equipo de protección: chaqueta y jardinera estructural americana y europea, botas, esclavina, casco, guantes, chaqueta de rescate y multi-rol. Valida los códigos, muestra el avance y envía un resumen por WhatsApp o correo, o lo copia como texto o como fila para Excel. Diseño oscuro con acentos ámbar.">
+<meta name="claude:search" content="Formulario para celular donde cada persona informa la marca, el modelo, la talla y el código interno de su equipo de protección: chaqueta y jardinera estructural americana y europea, botas, esclavina, casco, guantes, chaqueta de rescate y multi-rol. Valida los códigos, muestra el avance y al finalizar prepara un resumen para enviarlo por correo (Gmail u otra aplicación) o WhatsApp, o copiarlo como texto o como fila para Excel. Diseño oscuro con acentos ámbar.">
 <style>
 :root{--bg:#0f172a;--panel:#1e293b;--line:#334155;--field:#0f172a;--txt:#f1f5f9;--mute:#94a3b8;--amber:#f59e0b;--amber2:#d97706;--green:#059669;--red:#ef4444;--ok:#22c55e}
 *{box-sizing:border-box}
@@ -56,6 +56,9 @@ input.bad{border-color:var(--red)}
 .b-wa{background:#16a34a;color:#fff}.b-wa:hover{background:#15803d}
 .b-amber{background:var(--amber);color:#0f172a}.b-amber:hover{background:var(--amber2)}
 .b-ghost{background:transparent;color:#cbd5e1;border:1px solid var(--line)}.b-ghost:hover{border-color:var(--amber);color:var(--amber)}
+.sendacts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+#send{border-color:var(--amber);scroll-margin-top:90px}
+.selectable{user-select:all;overflow-wrap:anywhere;color:var(--txt)}
 .dest{font-size:12px;color:var(--mute);overflow-wrap:anywhere}.dest b{color:var(--txt);user-select:all}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px}
 .mini .btn[hidden]{display:none}
@@ -114,6 +117,20 @@ input.bad{border-color:var(--red)}
     <div id="items" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
+  <section class="card" id="send" hidden>
+    <h2>Envía tu información</h2>
+    <p class="hint">Tu resumen está listo. Envíalo al correo <b class="selectable" id="sendMail"></b> con una de estas opciones.
+      Si un botón no abre la aplicación, usa <b>Copiar texto</b> y pégalo en un correo nuevo a esa dirección.</p>
+    <div class="sendacts">
+      <button class="btn b-amber" id="sCopy">1. Copiar texto</button>
+      <a class="btn b-ghost" id="sGmail" href="https://mail.google.com/" target="_blank" rel="noopener">Abrir Gmail</a>
+      <a class="btn b-ghost" id="sMail" href="mailto:">Otra app de correo</a>
+      <a class="btn b-wa" id="sWa" href="https://api.whatsapp.com/send" target="_blank" rel="noopener">WhatsApp</a>
+    </div>
+    <label for="sendTxt" style="margin-top:12px">Resumen que se enviará</label>
+    <textarea id="sendTxt" rows="10" readonly></textarea>
+  </section>
+
   <section class="card" id="manual">
     <h2>Copia este texto</h2>
     <p class="hint">Tu navegador no permitió copiar automáticamente. Mantén presionado el texto, selecciónalo todo y cópialo.</p>
@@ -131,8 +148,7 @@ input.bad{border-color:var(--red)}
   <div class="dest">Enviar la información al correo <b id="destMail"></b></div>
   <div class="prog"><span><b id="pn">0</b> de <b id="pt">12</b> elementos listos</span><div class="track"><div class="fill" id="pf"></div></div></div>
   <div class="acts">
-    <a class="btn b-wa" id="bWa" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
-    <a class="btn b-amber" id="bMail" href="mailto:">Enviar por correo</a>
+    <button class="btn b-amber" id="bSend">Finalizar y enviar</button>
   </div>
   <div class="mini">
     <button class="btn b-ghost" id="bCopy">Copiar texto</button>
@@ -302,11 +318,19 @@ const EMB = window.self !== window.top;   // dentro de un visor (enlace de Claud
 if(EMB){ $('bPdf').hidden = true; $('bCsv').hidden = true; }
 $('destMail').textContent = DESTINO_CORREO; if(!DESTINO_CORREO) document.querySelector('.dest').hidden = true;
 function links(){
-  $('bWa').href = `https://wa.me/${DESTINO_WHATSAPP}?text=${encodeURIComponent(texto())}`;
-  $('bMail').href = `mailto:${DESTINO_CORREO}?subject=${encodeURIComponent(asunto())}&body=${encodeURIComponent(texto().replace(/\*/g,''))}`;
+  const t = texto(), plano = t.replace(/\*/g,''), su = encodeURIComponent(asunto()), body = encodeURIComponent(plano);
+  $('sWa').href = DESTINO_WHATSAPP ? `https://api.whatsapp.com/send?phone=${DESTINO_WHATSAPP}&text=${encodeURIComponent(t)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(t)}`;
+  $('sMail').href = `mailto:${DESTINO_CORREO}?subject=${su}&body=${body}`;
+  $('sGmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(DESTINO_CORREO)}&su=${su}&body=${body}`;
+  $('sendTxt').value = plano;
 }
-$('bWa').addEventListener('click', e=>{ if(!check()){ e.preventDefault(); return; } links(); });
-$('bMail').addEventListener('click', e=>{ if(!check()){ e.preventDefault(); return; } links(); toast(`Si no se abrió tu correo, usa Copiar texto y envíalo a ${DESTINO_CORREO || 'quien recopila la información'}.`); });
+$('sendMail').textContent = DESTINO_CORREO || 'de quien recopila la información';
+$('bSend').onclick = ()=>{
+  if(!check()) return;
+  links(); $('send').hidden = false; $('send').scrollIntoView({behavior:'smooth', block:'start'});
+};
+document.addEventListener('input', ()=>{ if(!$('send').hidden) links(); });
+$('sCopy').onclick = ()=>copiar($('sendTxt').value, `Texto copiado. Pégalo en un correo a ${DESTINO_CORREO}.`);
 async function copiar(t, ok){
   try{ await navigator.clipboard.writeText(t); toast(ok); $('manual').classList.remove('show'); }
   catch(e){ $('manualTxt').value = t; $('manual').classList.add('show'); $('manual').scrollIntoView({behavior:'smooth', block:'center'}); }
@@ -330,7 +354,7 @@ $('bClr').onclick = ()=>{
     setTimeout(()=>{ $('bClr').textContent = 'Limpiar'; }, 4000); return; }
   clrArm = 0; $('bClr').textContent = 'Limpiar';
   try{ localStorage.removeItem(KEY); }catch(e){}
-  st = {tiene:{}}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); $('manual').classList.remove('show'); refresh(); window.scrollTo(0,0);
+  st = {tiene:{}}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); $('manual').classList.remove('show'); $('send').hidden = true; refresh(); window.scrollTo(0,0);
 };
 </script>
 </body>
