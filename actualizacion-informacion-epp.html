@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Actualización de Información de EPP</title>
+<meta name="claude:search" content="Formulario para celular donde cada persona informa la marca, el modelo, la talla y el código interno de su equipo de protección: chaqueta y jardinera estructural americana y europea, botas, esclavina, casco, guantes, chaqueta de rescate y multi-rol. Valida los códigos, muestra el avance y envía un resumen por WhatsApp o correo, o lo copia como texto o como fila para Excel. Diseño oscuro con acentos ámbar.">
 <style>
 :root{--bg:#0f172a;--panel:#1e293b;--line:#334155;--field:#0f172a;--txt:#f1f5f9;--mute:#94a3b8;--amber:#f59e0b;--amber2:#d97706;--green:#059669;--red:#ef4444;--ok:#22c55e}
 *{box-sizing:border-box}
@@ -51,12 +52,15 @@ input.bad{border-color:var(--red)}
 .prog .fill{height:100%;background:var(--amber);width:0;transition:width .2s}
 .prog b{color:var(--txt)}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
-.btn{border:0;border-radius:8px;padding:10px 12px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit;flex:1;min-width:120px}
+.btn{border:0;border-radius:8px;padding:10px 12px;font-weight:700;font-size:13.5px;cursor:pointer;font-family:inherit;flex:1;min-width:120px;text-align:center;text-decoration:none;display:inline-block;min-height:44px;line-height:24px}
 .b-wa{background:#16a34a;color:#fff}.b-wa:hover{background:#15803d}
 .b-amber{background:var(--amber);color:#0f172a}.b-amber:hover{background:var(--amber2)}
 .b-ghost{background:transparent;color:#cbd5e1;border:1px solid var(--line)}.b-ghost:hover{border-color:var(--amber);color:var(--amber)}
-.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.mini .btn{padding:7px 4px;font-size:12px;min-width:0;font-weight:600}
+.dest{font-size:12px;color:var(--mute);overflow-wrap:anywhere}.dest b{color:var(--txt);user-select:all}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px}
+.mini .btn[hidden]{display:none}
+#manual{display:none}#manual.show{display:block}
+.mini .btn{padding:6px 4px;font-size:12px;min-width:0;font-weight:600;line-height:15px;min-height:40px}
 .mini .b-ghost{background:var(--panel)}
 @media (min-width:640px){.fields{grid-template-columns:1fr 1fr 1fr}}
 .toast{position:fixed;left:50%;bottom:var(--barh,150px);transform:translateX(-50%);background:#0b1220;border:1px solid var(--amber);color:var(--txt);padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;max-width:90vw;text-align:center}
@@ -110,6 +114,12 @@ input.bad{border-color:var(--red)}
     <div id="items" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
+  <section class="card" id="manual">
+    <h2>Copia este texto</h2>
+    <p class="hint">Tu navegador no permitió copiar automáticamente. Mantén presionado el texto, selecciónalo todo y cópialo.</p>
+    <textarea id="manualTxt" rows="8" readonly></textarea>
+  </section>
+
   <section class="card">
     <h2>Observaciones</h2>
     <p class="hint">Elementos dañados, sin código, con código ilegible u otra información que quieras informar.</p>
@@ -118,13 +128,15 @@ input.bad{border-color:var(--red)}
 </main>
 
 <div class="bar"><div class="in">
+  <div class="dest">Enviar la información al correo <b id="destMail"></b></div>
   <div class="prog"><span><b id="pn">0</b> de <b id="pt">12</b> elementos listos</span><div class="track"><div class="fill" id="pf"></div></div></div>
   <div class="acts">
-    <button class="btn b-wa" id="bWa">Enviar por WhatsApp</button>
-    <button class="btn b-amber" id="bMail">Enviar por correo</button>
+    <a class="btn b-wa" id="bWa" href="https://wa.me/" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+    <a class="btn b-amber" id="bMail" href="mailto:">Enviar por correo</a>
   </div>
   <div class="mini">
     <button class="btn b-ghost" id="bCopy">Copiar texto</button>
+    <button class="btn b-ghost" id="bRow">Copiar fila Excel</button>
     <button class="btn b-ghost" id="bPdf">PDF</button>
     <button class="btn b-ghost" id="bCsv">Excel (CSV)</button>
     <button class="btn b-ghost" id="bClr">Limpiar</button>
@@ -137,7 +149,7 @@ input.bad{border-color:var(--red)}
 /* Destinatario: completar para que los botones abran directo el chat o el correo de quien recopila la información.
    WhatsApp: número con código de país, sin + ni espacios (ej. 56912345678). Si se deja vacío, WhatsApp pide elegir el contacto. */
 const DESTINO_WHATSAPP = '';
-const DESTINO_CORREO = '';
+const DESTINO_CORREO = 'fleon.1984.27@gmail.com';
 
 const ITEMS = [
   {id:'ea_chaq', grupo:'Equipo estructural americano', nombre:'Chaqueta', pref:'CCHXC'},
@@ -286,12 +298,24 @@ $('items').addEventListener('click', e=>{
   st.tiene[b.dataset.t] = b.dataset.v; refresh(); save();
   if(b.dataset.v==='1') $(`${b.dataset.t}_marca`).focus();
 });
-$('bWa').onclick = ()=>{ if(!check()) return; window.open(`https://wa.me/${DESTINO_WHATSAPP}?text=${encodeURIComponent(texto())}`, '_blank'); };
-$('bMail').onclick = ()=>{ if(!check()) return; location.href = `mailto:${DESTINO_CORREO}?subject=${encodeURIComponent(asunto())}&body=${encodeURIComponent(texto().replace(/\*/g,''))}`; };
-$('bCopy').onclick = async ()=>{
+const EMB = window.self !== window.top;   // dentro de un visor (enlace de Claude): sin descargas, impresión ni confirm
+if(EMB){ $('bPdf').hidden = true; $('bCsv').hidden = true; }
+$('destMail').textContent = DESTINO_CORREO; if(!DESTINO_CORREO) document.querySelector('.dest').hidden = true;
+function links(){
+  $('bWa').href = `https://wa.me/${DESTINO_WHATSAPP}?text=${encodeURIComponent(texto())}`;
+  $('bMail').href = `mailto:${DESTINO_CORREO}?subject=${encodeURIComponent(asunto())}&body=${encodeURIComponent(texto().replace(/\*/g,''))}`;
+}
+$('bWa').addEventListener('click', e=>{ if(!check()){ e.preventDefault(); return; } links(); });
+$('bMail').addEventListener('click', e=>{ if(!check()){ e.preventDefault(); return; } links(); toast(`Si no se abrió tu correo, usa Copiar texto y envíalo a ${DESTINO_CORREO || 'quien recopila la información'}.`); });
+async function copiar(t, ok){
+  try{ await navigator.clipboard.writeText(t); toast(ok); $('manual').classList.remove('show'); }
+  catch(e){ $('manualTxt').value = t; $('manual').classList.add('show'); $('manual').scrollIntoView({behavior:'smooth', block:'center'}); }
+}
+$('bCopy').onclick = ()=>{ if(check()) copiar(texto(), 'Texto copiado. Pégalo en WhatsApp o en un correo.'); };
+$('bRow').onclick = ()=>{
   if(!check()) return;
-  try{ await navigator.clipboard.writeText(texto()); toast('Texto copiado. Pégalo en WhatsApp o en un correo.'); }
-  catch(e){ const t=document.createElement('textarea'); t.value=texto(); document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); toast('Texto copiado.'); }
+  const lines = csv().replace(/^﻿/,'').trim().split('\r\n').map(l=>l.split(/;(?=")/).map(c=>c.slice(1,-1).replace(/""/g,'"').replace(/[\t\n\r]+/g,' ')).join('\t'));
+  copiar(lines[1], 'Fila copiada. Pégala en la planilla, debajo de los encabezados.');
 };
 $('bPdf').onclick = ()=>{ if(!check()) return; printout(); window.print(); };
 $('bCsv').onclick = ()=>{
@@ -300,10 +324,13 @@ $('bCsv').onclick = ()=>{
   a.href = URL.createObjectURL(new Blob([csv()], {type:'text/csv;charset=utf-8'}));
   a.download = `EPP_${val('nombre').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
 };
+let clrArm = 0;
 $('bClr').onclick = ()=>{
-  if(!confirm('¿Borrar todos los datos del formulario?')) return;
+  if(Date.now() - clrArm > 4000){ clrArm = Date.now(); $('bClr').textContent = '¿Borrar todo?'; toast('Toca de nuevo Limpiar para borrar todos los datos.');
+    setTimeout(()=>{ $('bClr').textContent = 'Limpiar'; }, 4000); return; }
+  clrArm = 0; $('bClr').textContent = 'Limpiar';
   try{ localStorage.removeItem(KEY); }catch(e){}
-  st = {tiene:{}}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); refresh(); window.scrollTo(0,0);
+  st = {tiene:{}}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); $('manual').classList.remove('show'); refresh(); window.scrollTo(0,0);
 };
 </script>
 </body>
