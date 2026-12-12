@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Actualización de Información de EPP</title>
-<meta name="claude:search" content="Formulario para celular donde cada persona informa la marca, el modelo, la talla y el código interno de su equipo de protección: chaqueta y jardinera estructural americana y europea, botas, esclavina, casco, guantes, chaqueta de rescate y multi-rol. Valida los códigos, muestra el avance y al finalizar prepara un resumen para enviarlo por correo (Gmail u otra aplicación) o WhatsApp, o copiarlo como texto o como fila para Excel. Diseño oscuro con acentos ámbar.">
+<meta name="claude:search" content="Formulario para celular donde cada persona informa la marca, el modelo, la talla y el código interno de su equipo de protección: chaqueta y jardinera estructural americana y europea, botas, esclavina, casco, guantes, chaqueta de rescate y multi-rol. Valida los códigos, registra cada respuesta en una planilla y genera un PDF para compartir por WhatsApp. Diseño oscuro con acentos ámbar.">
 <style>
 :root{--bg:#0f172a;--panel:#1e293b;--line:#334155;--field:#0f172a;--txt:#f1f5f9;--mute:#94a3b8;--amber:#f59e0b;--amber2:#d97706;--green:#059669;--red:#ef4444;--ok:#22c55e}
 *{box-sizing:border-box}
@@ -58,6 +58,8 @@ input.bad{border-color:var(--red)}
 .b-ghost{background:transparent;color:#cbd5e1;border:1px solid var(--line)}.b-ghost:hover{border-color:var(--amber);color:var(--amber)}
 .sendacts{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 #send{border-color:var(--amber);scroll-margin-top:90px}
+.saved{margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--mute)}.saved.ok{color:var(--ok)}.saved.err{color:#fca5a5}
+.b-wa:disabled,.btn:disabled{opacity:.55;cursor:wait}
 .selectable{user-select:all;overflow-wrap:anywhere;color:var(--txt)}
 .dest{font-size:12px;color:var(--mute);overflow-wrap:anywhere}.dest b{color:var(--txt);user-select:all}
 .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px}
@@ -92,6 +94,11 @@ input.bad{border-color:var(--red)}
 </div></header>
 
 <main>
+  <section class="card" id="embNote" hidden>
+    <h2>Abre el formulario en el navegador</h2>
+    <p class="hint">Desde aquí no se puede registrar la respuesta ni generar el PDF. Abre este enlace en Chrome o Safari:</p>
+    <p><a id="embLink" class="selectable" style="color:var(--amber)" target="_blank" rel="noopener"></a></p>
+  </section>
   <section class="card">
     <h2>Antes de empezar</h2>
     <p class="hint">Completa un formulario por persona. Para cada elemento indica marca, modelo, talla y código interno.
@@ -119,16 +126,15 @@ input.bad{border-color:var(--red)}
 
   <section class="card" id="send" hidden>
     <h2>Envía tu información</h2>
-    <p class="hint">Tu resumen está listo. Envíalo al correo <b class="selectable" id="sendMail"></b> con una de estas opciones.
-      Si un botón no abre la aplicación, usa <b>Copiar texto</b> y pégalo en un correo nuevo a esa dirección.</p>
+    <p class="saved" id="saveSt"></p>
+    <p class="hint">Comparte el PDF por WhatsApp con quien recopila la información. Si en el menú no aparece WhatsApp, usa <b>Descargar PDF</b> y adjúntalo en el chat.</p>
     <div class="sendacts">
-      <button class="btn b-amber" id="sCopy">1. Copiar texto</button>
-      <a class="btn b-ghost" id="sGmail" href="https://mail.google.com/" target="_blank" rel="noopener">Abrir Gmail</a>
-      <a class="btn b-ghost" id="sMail" href="mailto:">Otra app de correo</a>
-      <a class="btn b-wa" id="sWa" href="https://api.whatsapp.com/send" target="_blank" rel="noopener">WhatsApp</a>
+      <button class="btn b-wa" id="sPdfWa">Compartir PDF por WhatsApp</button>
+      <button class="btn b-ghost" id="sPdfDl">Descargar PDF</button>
+      <button class="btn b-ghost" id="sCopy">Copiar texto</button>
     </div>
-    <label for="sendTxt" style="margin-top:12px">Resumen que se enviará</label>
-    <textarea id="sendTxt" rows="10" readonly></textarea>
+    <details style="margin-top:12px"><summary class="hint" style="cursor:pointer;margin:0">Ver resumen</summary>
+      <textarea id="sendTxt" rows="10" readonly style="margin-top:8px"></textarea></details>
   </section>
 
   <section class="card" id="manual">
@@ -145,16 +151,13 @@ input.bad{border-color:var(--red)}
 </main>
 
 <div class="bar"><div class="in">
-  <div class="dest">Enviar la información al correo <b id="destMail"></b></div>
   <div class="prog"><span><b id="pn">0</b> de <b id="pt">12</b> elementos listos</span><div class="track"><div class="fill" id="pf"></div></div></div>
   <div class="acts">
     <button class="btn b-amber" id="bSend">Finalizar y enviar</button>
   </div>
   <div class="mini">
     <button class="btn b-ghost" id="bCopy">Copiar texto</button>
-    <button class="btn b-ghost" id="bRow">Copiar fila Excel</button>
-    <button class="btn b-ghost" id="bPdf">PDF</button>
-    <button class="btn b-ghost" id="bCsv">Excel (CSV)</button>
+    <button class="btn b-ghost" id="bPdf">Descargar PDF</button>
     <button class="btn b-ghost" id="bClr">Limpiar</button>
   </div>
 </div></div>
@@ -166,6 +169,12 @@ input.bad{border-color:var(--red)}
    WhatsApp: número con código de país, sin + ni espacios (ej. 56912345678). Si se deja vacío, WhatsApp pide elegir el contacto. */
 const DESTINO_WHATSAPP = '';
 const DESTINO_CORREO = 'fleon.1984.27@gmail.com';
+/* URL de la aplicación web de Google Apps Script que guarda cada respuesta en la planilla (ver apps-script/epp_respuestas.gs). */
+const SHEETS_URL = '';
+/* Dirección pública del formulario (GitHub Pages), para quien lo abra dentro de otra aplicación. */
+const URL_FORM = 'https://masprevencionaraya.github.io/Listas-de-Verificaci-n-y-Observaciones-RCO/actualizacion-informacion-epp.html';
+const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const AUTOTABLE = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
 
 const ITEMS = [
   {id:'ea_chaq', grupo:'Equipo estructural americano', nombre:'Chaqueta', pref:'CCHXC'},
@@ -184,7 +193,8 @@ const ITEMS = [
 const F = [['marca','Marca'],['modelo','Modelo'],['talla','Talla'],['codigo','Código interno']];
 const KEY = 'actualizacion-epp-v1';
 const $ = id => document.getElementById(id);
-let st = {tiene:{}};
+const newId = ()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let st = {tiene:{}, rid:newId()};
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
@@ -235,14 +245,14 @@ function refresh(){
   $('pn').textContent = n; $('pt').textContent = ITEMS.length; $('pf').style.width = (100*n/ITEMS.length)+'%';
 }
 function save(){
-  const data = {tiene:st.tiene, v:{}};
+  const data = {tiene:st.tiene, rid:st.rid, v:{}};
   document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id) data.v[e.id]=e.value; });
   try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){}
 }
 function load(){
   try{
     const d = JSON.parse(localStorage.getItem(KEY)||'null'); if(!d) return;
-    st.tiene = d.tiene||{}; for(const [k,v] of Object.entries(d.v||{})) if($(k)) $(k).value = v;
+    st.tiene = d.tiene||{}; if(d.rid) st.rid = d.rid; for(const [k,v] of Object.entries(d.v||{})) if($(k)) $(k).value = v;
   }catch(e){}
 }
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3200); }
@@ -277,7 +287,7 @@ function texto(){
 }
 function asunto(){ return `Actualización de información de EPP - ${val('nombre')}`; }
 
-function csv(){
+function tabla(){
   const head = ['Fecha','Nombre','Compañía / Unidad','Teléfono'], row = [fechaTxt(), val('nombre'), val('unidad'), val('fono')];
   for(const it of ITEMS){
     const pre = `${it.nombre}${it.grupo.startsWith('Equipo')?' '+it.grupo.replace('Equipo ',''):''}`;
@@ -285,6 +295,10 @@ function csv(){
     for(const [f,l] of F){ head.push(`${pre} - ${l}`); row.push(d[f]); }
   }
   head.push('Observaciones'); row.push(val('obs'));
+  return {head, row};
+}
+function csv(){
+  const {head, row} = tabla();
   const q = v => '"'+String(v??'').replace(/"/g,'""')+'"';
   return '﻿' + head.map(q).join(';') + '\r\n' + row.map(q).join(';') + '\r\n';
 }
@@ -314,47 +328,90 @@ $('items').addEventListener('click', e=>{
   st.tiene[b.dataset.t] = b.dataset.v; refresh(); save();
   if(b.dataset.v==='1') $(`${b.dataset.t}_marca`).focus();
 });
-const EMB = window.self !== window.top;   // dentro de un visor (enlace de Claude): sin descargas, impresión ni confirm
-if(EMB){ $('bPdf').hidden = true; $('bCsv').hidden = true; }
-$('destMail').textContent = DESTINO_CORREO; if(!DESTINO_CORREO) document.querySelector('.dest').hidden = true;
-function links(){
-  const t = texto(), plano = t.replace(/\*/g,''), su = encodeURIComponent(asunto()), body = encodeURIComponent(plano);
-  $('sWa').href = DESTINO_WHATSAPP ? `https://api.whatsapp.com/send?phone=${DESTINO_WHATSAPP}&text=${encodeURIComponent(t)}` : `https://api.whatsapp.com/send?text=${encodeURIComponent(t)}`;
-  $('sMail').href = `mailto:${DESTINO_CORREO}?subject=${su}&body=${body}`;
-  $('sGmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(DESTINO_CORREO)}&su=${su}&body=${body}`;
-  $('sendTxt').value = plano;
+const EMB = window.self !== window.top;   // dentro de un visor (por ejemplo, un enlace de Claude): sin envío ni archivos
+if(EMB){ $('embNote').hidden = false; $('embLink').href = URL_FORM; $('embLink').textContent = URL_FORM; }
+
+function loadScript(src){ return new Promise((ok, ko)=>{ const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = ko; document.head.appendChild(e); }); }
+async function libs(){
+  if(!window.jspdf) await loadScript(JSPDF);
+  if(!window.jspdf.jsPDF.API.autoTable) await loadScript(AUTOTABLE);
 }
-$('sendMail').textContent = DESTINO_CORREO || 'de quien recopila la información';
-$('bSend').onclick = ()=>{
+function archivo(){ return `EPP_${val('nombre').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.pdf`; }
+async function crearPdf(){
+  await libs();
+  const doc = new window.jspdf.jsPDF({unit:'mm', format:'a4'});
+  doc.setFont('helvetica','bold'); doc.setFontSize(15); doc.text('Actualización de Información de EPP', 14, 16);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  const meta = [`Nombre: ${val('nombre')}`, `Compañía / Unidad: ${val('unidad')}`].concat(val('fono') ? [`Teléfono: ${val('fono')}`] : []).concat([`Fecha: ${fechaTxt()}`]);
+  meta.forEach((t, i)=>doc.text(t, 14, 24 + i*5));
+  const body = []; let g = '';
+  for(const it of ITEMS){
+    if(it.grupo !== g){ g = it.grupo; body.push([{content:g, colSpan:5, styles:{fontStyle:'bold', fillColor:[241,241,241]}}]); }
+    if(st.tiene[it.id] === '0'){ body.push([it.nombre, {content:'No tiene', colSpan:4}]); continue; }
+    const d = itemData(it); body.push([it.nombre, d.marca, d.modelo, d.talla, d.codigo]);
+  }
+  doc.autoTable({startY: 26 + meta.length*5, head:[['Elemento','Marca','Modelo','Talla','Código interno']], body, theme:'grid',
+    styles:{fontSize:9, cellPadding:2}, headStyles:{fillColor:[245,158,11], textColor:20}, columnStyles:{0:{cellWidth:48}, 4:{cellWidth:42}}});
+  let y = doc.lastAutoTable.finalY + 8;
+  if(val('obs')){ const l = doc.splitTextToSize(`Observaciones: ${val('obs')}`, 182); doc.text(l, 14, y); y += l.length*5 + 4; }
+  y = Math.max(y + 18, 250); if(y > 285){ doc.addPage(); y = 40; }
+  doc.line(14, y, 90, y); doc.line(120, y, 196, y); doc.text('Firma', 52, y + 5, {align:'center'}); doc.text('Recibido por', 158, y + 5, {align:'center'});
+  return new File([doc.output('blob')], archivo(), {type:'application/pdf'});
+}
+function descargar(f){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+function registro(){ const {head, row} = tabla(); return {id: st.rid, asunto: asunto(), texto: texto().replace(/\*/g,''), headers: head, row}; }
+function estado(t, c){ $('saveSt').textContent = t; $('saveSt').className = 'saved ' + (c||''); }
+async function guardar(){
+  if(!SHEETS_URL){ estado('El registro en la planilla aún no está configurado. Comparte el PDF para enviar tu información.', 'err'); return; }
+  estado('Registrando tu respuesta…');
+  try{
+    await fetch(SHEETS_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(registro())});
+    estado('✓ Respuesta registrada. Ahora comparte el PDF por WhatsApp.', 'ok');
+  }catch(e){ estado('No se pudo registrar la respuesta. Revisa tu conexión y toca Finalizar y enviar de nuevo.', 'err'); }
+}
+let pdfFile = null;
+async function prepararPdf(){
+  pdfFile = null; ['sPdfWa','sPdfDl'].forEach(i=>{ $(i).disabled = true; }); $('sPdfWa').textContent = 'Preparando PDF…';
+  try{ pdfFile = await crearPdf(); }
+  catch(e){ toast('No se pudo generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
+  ['sPdfWa','sPdfDl'].forEach(i=>{ $(i).disabled = false; }); $('sPdfWa').textContent = 'Compartir PDF por WhatsApp';
+}
+$('bSend').onclick = async ()=>{
   if(!check()) return;
-  links(); $('send').hidden = false; $('send').scrollIntoView({behavior:'smooth', block:'start'});
+  if(EMB){ toast('Abre el formulario en el navegador con el enlace de arriba.'); $('embNote').scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  $('sendTxt').value = texto().replace(/\*/g,'');
+  $('send').hidden = false; $('send').scrollIntoView({behavior:'smooth', block:'start'});
+  $('bSend').disabled = true;
+  await Promise.all([guardar(), prepararPdf()]);
+  $('bSend').disabled = false;
 };
-document.addEventListener('input', ()=>{ if(!$('send').hidden) links(); });
-$('sCopy').onclick = ()=>copiar($('sendTxt').value, `Texto copiado. Pégalo en un correo a ${DESTINO_CORREO}.`);
+document.addEventListener('input', e=>{ if(!$('send').hidden && !e.target.closest('#send')){ $('send').hidden = true; toast('Cambiaste datos: toca Finalizar y enviar de nuevo.'); } });
+$('items').addEventListener('click', e=>{ if(e.target.closest('.seg button') && !$('send').hidden){ $('send').hidden = true; toast('Cambiaste datos: toca Finalizar y enviar de nuevo.'); } });
+$('sPdfWa').onclick = async ()=>{
+  if(!pdfFile){ await prepararPdf(); if(!pdfFile) return; }
+  if(navigator.canShare && navigator.canShare({files:[pdfFile]})){
+    try{ await navigator.share({files:[pdfFile], title: asunto()}); }
+    catch(e){ if(e.name !== 'AbortError'){ descargar(pdfFile); toast('No se pudo abrir el menú Compartir. Se descargó el PDF: adjúntalo en WhatsApp.'); } }
+  }else{ descargar(pdfFile); toast('Este navegador no permite compartir archivos. Se descargó el PDF: adjúntalo en WhatsApp.'); }
+};
+$('sPdfDl').onclick = async ()=>{ if(!pdfFile){ await prepararPdf(); if(!pdfFile) return; } descargar(pdfFile); };
 async function copiar(t, ok){
   try{ await navigator.clipboard.writeText(t); toast(ok); $('manual').classList.remove('show'); }
   catch(e){ $('manualTxt').value = t; $('manual').classList.add('show'); $('manual').scrollIntoView({behavior:'smooth', block:'center'}); }
 }
+$('sCopy').onclick = ()=>copiar($('sendTxt').value, 'Texto copiado.');
 $('bCopy').onclick = ()=>{ if(check()) copiar(texto(), 'Texto copiado. Pégalo en WhatsApp o en un correo.'); };
-$('bRow').onclick = ()=>{
-  if(!check()) return;
-  const lines = csv().replace(/^﻿/,'').trim().split('\r\n').map(l=>l.split(/;(?=")/).map(c=>c.slice(1,-1).replace(/""/g,'"').replace(/[\t\n\r]+/g,' ')).join('\t'));
-  copiar(lines[1], 'Fila copiada. Pégala en la planilla, debajo de los encabezados.');
-};
-$('bPdf').onclick = ()=>{ if(!check()) return; printout(); window.print(); };
-$('bCsv').onclick = ()=>{
-  if(!check()) return;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv()], {type:'text/csv;charset=utf-8'}));
-  a.download = `EPP_${val('nombre').replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g,'_')}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
-};
+$('bPdf').onclick = async ()=>{ if(!check()) return; try{ descargar(await crearPdf()); }catch(e){ toast('No se pudo generar el PDF. Revisa tu conexión.'); } };
 let clrArm = 0;
 $('bClr').onclick = ()=>{
   if(Date.now() - clrArm > 4000){ clrArm = Date.now(); $('bClr').textContent = '¿Borrar todo?'; toast('Toca de nuevo Limpiar para borrar todos los datos.');
     setTimeout(()=>{ $('bClr').textContent = 'Limpiar'; }, 4000); return; }
   clrArm = 0; $('bClr').textContent = 'Limpiar';
   try{ localStorage.removeItem(KEY); }catch(e){}
-  st = {tiene:{}}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); $('manual').classList.remove('show'); $('send').hidden = true; refresh(); window.scrollTo(0,0);
+  st = {tiene:{}, rid:newId()}; document.querySelectorAll('input,textarea').forEach(e=>{ if(e.id!=='fecha') e.value=''; }); $('manual').classList.remove('show'); $('send').hidden = true; refresh(); window.scrollTo(0,0);
 };
 </script>
 </body>
